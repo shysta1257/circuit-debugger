@@ -1,0 +1,308 @@
+"""Rule checks that find common breadboard wiring mistakes.
+
+Each rule is a function ``(netlist) -> list[Issue]`` registered with ``@rule``. Rules
+work on the netlist graph, so they don't care how the circuit was entered: typed in as
+JSON or reconstructed from a photo.
+
+Several rules ask "can current flow from A to B?". That is answered by a breadth-first
+search over the bipartite net/component graph, only allowed to pass *through* certain
+kinds of components (for example: LEDs only, or anything that conducts DC).
+"""
+
+from __future__ import annotations
+
+from collections import deque
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from enum import Enum
+
+from .breadboard import TOP_ROWS
+from .components import IC, LED, Component, PowerSupply, Resistor, Wire
+from .netlist import Netlist, net_node
+
+
+class Severity(str, Enum):
+    ERROR = "error"  # circuit will not work, or may be damaged
+    WARNING = "warning"  # probably a mistake
+
+
+@dataclass(frozen=True)
+class Issue:
+    rule: str
+    severity: Severity
+    message: str  # one line: what is wrong
+    explanation: str  # plain English: why it matters and how to fix it
+    components: tuple[str, ...] = ()
+    holes: tuple[str, ...] = field(default=())
+
+    def __str__(self) -> str:
+        return f"[{self.severity.value}] {self.message}"
+
+
+RuleFn = Callable[[Netlist], list[Issue]]
+RULES: dict[str, RuleFn] = {}
+
+
+def rule(name: str) -> Callable[[RuleFn], RuleFn]:
+    def register(fn: RuleFn) -> RuleFn:
+        RULES[name] = fn
+        return fn
+
+    return register
+
+
+def check(netlist: Netlist, only: Iterable[str] | None = None) -> list[Issue]:
+    """Run all (or selected) rules; errors first, then warnings."""
+    names = list(only) if only is not None else list(RULES)
+    issues = [issue for name in names for issue in RULES[name](netlist)]
+    return sorted(issues, key=lambda i: (i.severity != Severity.ERROR, i.rule))
+
+
+# --- helpers ---------------------------------------------------------------------
+
+
+def _supply_terminals(nl: Netlist) -> dict[str, list[tuple[str, str]]]:
+    """net -> [(supply id, '+'/'-'), ...]"""
+    out: dict[str, list[tuple[str, str]]] = {}
+    for comp in nl.circuit.components:
+        if isinstance(comp, PowerSupply):
+            for pin in ("+", "-"):
+                out.setdefault(nl.net_of(comp.id, pin), []).append((comp.id, pin))
+    return out
+
+
+def _polarity_nets(nl: Netlist, polarity: str) -> set[str]:
+    return {
+        net for net, terms in _supply_terminals(nl).items() if any(p == polarity for _, p in terms)
+    }
+
+
+def _reachable(
+    nl: Netlist, start_net: str, through: Callable[[Component], bool], exclude: str
+) -> set[str]:
+    """Nets reachable from ``start_net`` passing only through components accepted by
+    ``through`` (and never through the component ``exclude``)."""
+    seen = {start_net}
+    queue = deque([start_net])
+    while queue:
+        net = queue.popleft()
+        for comp_key in nl.graph.neighbors(net_node(net)):
+            comp: Component = nl.graph.nodes[comp_key]["component"]
+            if comp.id == exclude or not through(comp):
+                continue
+            for nxt in nl.graph.neighbors(comp_key):
+                nxt_net = nxt[1]
+                if nxt_net not in seen:
+                    seen.add(nxt_net)
+                    queue.append(nxt_net)
+    return seen
+
+
+def _conducts_dc(comp: Component) -> bool:
+    return isinstance(comp, Resistor | LED)
+
+
+def _only_leds(comp: Component) -> bool:
+    return isinstance(comp, LED)
+
+
+# --- rules -----------------------------------------------------------------------
+
+
+@rule("short-circuit")
+def short_circuit(nl: Netlist) -> list[Issue]:
+    issues = []
+    for net, terms in _supply_terminals(nl).items():
+        plus = [s for s, p in terms if p == "+"]
+        minus = [s for s, p in terms if p == "-"]
+        if plus and minus:
+            ids = tuple(sorted(set(plus + minus)))
+            wires = tuple(
+                cid for cid, _ in nl.pins_on(net) if isinstance(nl.circuit.component(cid), Wire)
+            )
+            issues.append(
+                Issue(
+                    rule="short-circuit",
+                    severity=Severity.ERROR,
+                    message=f"Short circuit: {', '.join(p + '+' for p in plus)} is connected "
+                    f"directly to {', '.join(m + '-' for m in minus)}",
+                    explanation=(
+                        "The positive and negative sides of the supply are joined with nothing "
+                        "in between, so a very large current flows. This can drain or damage the "
+                        "battery, overheat wires and reset the circuit. Check the wires on the "
+                        "power rails; a common cause is a wire placed one hole off, landing on "
+                        "the wrong rail."
+                    ),
+                    components=ids + tuple(sorted(set(wires))),
+                )
+            )
+    return issues
+
+
+@rule("led-no-resistor")
+def led_without_resistor(nl: Netlist) -> list[Issue]:
+    plus, minus = _polarity_nets(nl, "+"), _polarity_nets(nl, "-")
+    issues = []
+    for led in (c for c in nl.circuit.components if isinstance(c, LED)):
+        anode, cathode = nl.net_of(led.id, "anode"), nl.net_of(led.id, "cathode")
+        # Follow the current path from each side through other LEDs only. If both ends
+        # reach the supply without meeting a resistor, nothing limits the current.
+        if _reachable(nl, anode, _only_leds, led.id) & plus and (
+            _reachable(nl, cathode, _only_leds, led.id) & minus
+        ):
+            issues.append(
+                Issue(
+                    rule="led-no-resistor",
+                    severity=Severity.ERROR,
+                    message=f"{led.describe()} has no current-limiting resistor",
+                    explanation=(
+                        "An LED does not limit its own current: connected straight across the "
+                        "supply it draws far more than its ~20 mA rating and burns out within "
+                        "seconds. Put a resistor in series (e.g. 220-330 Ω for a 5 V supply) "
+                        "between the LED and either rail."
+                    ),
+                    components=(led.id,),
+                    holes=tuple(led.pins.values()),
+                )
+            )
+    return issues
+
+
+@rule("led-reversed")
+def led_reversed(nl: Netlist) -> list[Issue]:
+    plus, minus = _polarity_nets(nl, "+"), _polarity_nets(nl, "-")
+    issues = []
+    for led in (c for c in nl.circuit.components if isinstance(c, LED)):
+        anode_side = _reachable(nl, nl.net_of(led.id, "anode"), _conducts_dc, led.id)
+        cathode_side = _reachable(nl, nl.net_of(led.id, "cathode"), _conducts_dc, led.id)
+        if anode_side & minus and cathode_side & plus and not anode_side & plus:
+            issues.append(
+                Issue(
+                    rule="led-reversed",
+                    severity=Severity.ERROR,
+                    message=f"{led.describe()} is in backwards",
+                    explanation=(
+                        "Current only flows through an LED from the anode (longer leg) to the "
+                        "cathode (shorter leg, flat edge on the rim). Here the cathode faces "
+                        "the positive side, so the LED stays dark. Turn it around."
+                    ),
+                    components=(led.id,),
+                    holes=tuple(led.pins.values()),
+                )
+            )
+    return issues
+
+
+@rule("shorted-component")
+def shorted_component(nl: Netlist) -> list[Issue]:
+    issues = []
+    for comp in nl.circuit.components:
+        if isinstance(comp, Wire | IC | PowerSupply) or len(comp.pins) != 2:
+            continue
+        nets = {nl.net_of(comp.id, p) for p in comp.pins}
+        if len(nets) == 1:
+            issues.append(
+                Issue(
+                    rule="shorted-component",
+                    severity=Severity.WARNING,
+                    message=f"Both legs of {comp.describe()} are on the same connection",
+                    explanation=(
+                        "Both legs are in holes that are already connected (the same 5-hole "
+                        "column, the same rail, or joined by a wire), so current goes around "
+                        "the part instead of through it and it does nothing. Move one leg to "
+                        "a different column."
+                    ),
+                    components=(comp.id,),
+                    holes=tuple(comp.pins.values()),
+                )
+            )
+    return issues
+
+
+@rule("floating-pin")
+def floating_pin(nl: Netlist) -> list[Issue]:
+    supply_nets = set(_supply_terminals(nl))
+    issues = []
+    for comp in nl.circuit.components:
+        if isinstance(comp, Wire | PowerSupply):
+            continue
+        for pin, hole in comp.pins.items():
+            net = nl.net_of(comp.id, pin)
+            if isinstance(comp, IC) and pin not in comp.pin_roles:
+                continue  # unused IC pins are often fine; only check named ones
+            if net in supply_nets or nl.degree(net) > 1:
+                continue
+            issues.append(
+                Issue(
+                    rule="floating-pin",
+                    severity=Severity.WARNING,
+                    message=f"Pin {pin} of {comp.describe()} (hole {hole}) is not connected "
+                    "to anything",
+                    explanation=(
+                        "Nothing else is plugged into this column or joined to it by a wire, "
+                        "so no current can flow through this part. Check for a missing wire "
+                        "or a leg placed one column off."
+                    ),
+                    components=(comp.id,),
+                    holes=(hole,),
+                )
+            )
+    return issues
+
+
+@rule("ic-not-straddling")
+def ic_not_straddling(nl: Netlist) -> list[Issue]:
+    board = nl.circuit.board
+    issues = []
+    for ic in (c for c in nl.circuit.components if isinstance(c, IC)):
+        holes = ic.holes(board)
+        half = ic.pin_count // 2
+        first = {holes[str(i)].row in TOP_ROWS for i in range(1, half + 1)}
+        second = {holes[str(i)].row in TOP_ROWS for i in range(half + 1, ic.pin_count + 1)}
+        if any(h.kind != "terminal" for h in holes.values()) or not (
+            len(first) == len(second) == 1 and first != second
+        ):
+            issues.append(
+                Issue(
+                    rule="ic-not-straddling",
+                    severity=Severity.ERROR,
+                    message=f"{ic.describe()} does not straddle the centre gap",
+                    explanation=(
+                        "A chip must sit across the gap in the middle of the breadboard, one "
+                        "row of legs on each side. Otherwise opposite pins land in the same "
+                        "5-hole column and are shorted together."
+                    ),
+                    components=(ic.id,),
+                    holes=tuple(ic.pins.values()),
+                )
+            )
+    return issues
+
+
+@rule("ic-power")
+def ic_power(nl: Netlist) -> list[Issue]:
+    plus, minus = _polarity_nets(nl, "+"), _polarity_nets(nl, "-")
+    wanted = {"vcc": (plus, "+"), "gnd": (minus, "-")}
+    issues = []
+    for ic in (c for c in nl.circuit.components if isinstance(c, IC)):
+        for pin, role in ic.pin_roles.items():
+            if role not in wanted:
+                continue
+            nets, sign = wanted[role]
+            if nl.net_of(ic.id, pin) not in nets:
+                issues.append(
+                    Issue(
+                        rule="ic-power",
+                        severity=Severity.ERROR,
+                        message=f"{role.upper()} pin {pin} of {ic.describe()} is not connected "
+                        f"to the {sign} supply",
+                        explanation=(
+                            "A chip does nothing until both its power pins are wired: VCC to "
+                            "the positive rail and GND to the negative rail. Check the "
+                            "datasheet for which pins those are and add the missing wire."
+                        ),
+                        components=(ic.id,),
+                        holes=(ic.pins[pin],),
+                    )
+                )
+    return issues
