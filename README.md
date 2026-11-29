@@ -2,33 +2,12 @@
 
 [![CI](https://github.com/shysta1257/circuit-debugger/actions/workflows/ci.yml/badge.svg)](https://github.com/shysta1257/circuit-debugger/actions/workflows/ci.yml)
 
-Take a photo of a breadboard circuit, detect the components, rebuild the connections and
-spot wiring mistakes.
+When a breadboard project doesn't work, it's often a wrong connection that's really hard to spot by eye. The idea: take a photo of your circuit, and the tool works out what's on the board, rebuilds the connections, and tells you what's likely wrong.
 
-## Done
+## Plan
+1. **Component detection:** train a YOLO model to detect components on a breadboard (resistors, LEDs, wires, ICs, power), using my own labelled photos
+2. **Connection mapping:** map detected parts onto breadboard rows and rails to reconstruct which components are connected ✅ breadboard and connection model built
+3. **Checks + advice:** rule-based checks (LED without a resistor, short across rails, reversed polarity) with plain-English explanations ✅ 7 checks built
 
-- [x] Project setup, tests and CI
-- [x] Breadboard model (holes, rows, power rails)
-- [x] Component models (resistor, LED, wire, capacitor, power supply, IC)
-- [x] Netlist builder (which parts are connected to what)
-- [x] Rule checks: short circuit, LED without resistor, reversed LED, shorted part,
-      floating pin, IC not across the gap, IC not powered
-- [x] JSON circuit format with example circuits
-
-## Left
-
-- [ ] Command-line tool
-- [ ] Labelled breadboard photo dataset
-- [ ] Vision pipeline (board detection, YOLO component detection, pin mapping)
-- [ ] Evaluation
-- [ ] Web demo
-
-## Getting started
-
-```bash
-git clone https://github.com/shysta1257/circuit-debugger.git
-cd circuit-debugger
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-pytest
-```
+## Status
+The connection model and rule checks are working and tested. Circuits can be described in JSON (see `examples/`) and checked for mistakes. Next up: a command-line tool, then the photo dataset and YOLO detection.
