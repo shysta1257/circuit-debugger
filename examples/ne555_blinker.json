@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "name": "NE555 astable LED blinker",
+  "description": "Classic 555 blinker. VCC (pin 8) is never wired to the + rail. Expected: ic-power.",
+  "components": [
+    {"id": "V1", "type": "power", "pins": {"+": "T+1", "-": "T-1"}, "volts": 9},
+    {"id": "U1", "type": "ic", "part": "NE555",
+     "pins": {"1": "e20", "2": "e21", "3": "e22", "4": "e23",
+              "5": "f23", "6": "f22", "7": "f21", "8": "f20"},
+     "pin_roles": {"8": "vcc", "1": "gnd"}},
+    {"id": "W1", "type": "wire", "pins": {"1": "T-20", "2": "a20"}},
+    {"id": "W2", "type": "wire", "pins": {"1": "j20", "2": "j23"}},
+    {"id": "W3", "type": "wire", "pins": {"1": "g22", "2": "c21"}},
+    {"id": "R1", "type": "resistor", "pins": {"1": "h20", "2": "h28"}, "ohms": "1k"},
+    {"id": "W5", "type": "wire", "pins": {"1": "i28", "2": "g21"}},
+    {"id": "R2", "type": "resistor", "pins": {"1": "h21", "2": "h22"}, "ohms": "10k"},
+    {"id": "C1", "type": "capacitor", "pins": {"+": "a21", "-": "T-22"}, "farads": "10u", "polarised": true},
+    {"id": "R3", "type": "resistor", "pins": {"1": "b22", "2": "b30"}, "ohms": "330"},
+    {"id": "D1", "type": "led", "pins": {"anode": "c30", "cathode": "c31"}},
+    {"id": "W4", "type": "wire", "pins": {"1": "a31", "2": "T-31"}}
+  ]
+}

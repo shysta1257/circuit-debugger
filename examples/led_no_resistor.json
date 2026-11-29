@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "name": "LED without resistor",
+  "description": "LED wired straight across 5 V. Expected: led-no-resistor.",
+  "components": [
+    {"id": "V1", "type": "power", "pins": {"+": "T+1", "-": "T-1"}, "volts": 5},
+    {"id": "W1", "type": "wire", "pins": {"1": "T+5", "2": "a14"}, "color": "red"},
+    {"id": "D1", "type": "led", "pins": {"anode": "c14", "cathode": "c15"}},
+    {"id": "W2", "type": "wire", "pins": {"1": "a15", "2": "T-6"}, "color": "black"}
+  ]
+}
