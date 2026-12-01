@@ -10,4 +10,4 @@ When a breadboard project doesn't work, it's often a wrong connection that's rea
 3. **Checks + advice:** rule-based checks (LED without a resistor, short across rails, reversed polarity) with plain-English explanations ✅ 7 checks built
 
 ## Status
-The connection model and rule checks are working and tested. Circuits can be described in JSON (see `examples/`) and checked for mistakes. Next up: a command-line tool, then the photo dataset and YOLO detection.
+The connection model and rule checks are working and tested. Circuits can be described in JSON (see `examples/`) and checked from the command line with `circuit-debugger check circuit.json`. Next up: the photo dataset and YOLO detection.

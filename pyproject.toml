@@ -13,6 +13,9 @@ dependencies = [
     "networkx>=3.2",
 ]
 
+[project.scripts]
+circuit-debugger = "circuit_debugger.cli:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
