@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "name": "ic-not-straddling pass",
+  "description": "Correct circuit for rule ic-not-straddling",
+  "components": [
+    {
+      "id": "V1",
+      "type": "power",
+      "pins": {
+        "+": "T+1",
+        "-": "T-1"
+      },
+      "volts": 5
+    },
+    {
+      "id": "U1",
+      "type": "ic",
+      "part": "NE555",
+      "pins": {
+        "1": "e10",
+        "2": "e11",
+        "3": "e12",
+        "4": "e13",
+        "5": "f13",
+        "6": "f12",
+        "7": "f11",
+        "8": "f10"
+      },
+      "pin_roles": {
+        "8": "vcc",
+        "1": "gnd"
+      }
+    },
+    {
+      "id": "W1",
+      "type": "wire",
+      "pins": {
+        "1": "T+10",
+        "2": "j10"
+      }
+    },
+    {
+      "id": "W2",
+      "type": "wire",
+      "pins": {
+        "1": "T-10",
+        "2": "a10"
+      }
+    }
+  ]
+}

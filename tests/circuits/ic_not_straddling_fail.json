@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "name": "ic-not-straddling fail",
+  "description": "DIP chip placed on one side of the centre gap",
+  "components": [
+    {
+      "id": "V1",
+      "type": "power",
+      "pins": {
+        "+": "T+1",
+        "-": "T-1"
+      },
+      "volts": 5
+    },
+    {
+      "id": "U1",
+      "type": "ic",
+      "part": "NE555",
+      "pins": {
+        "1": "e10",
+        "2": "e11",
+        "3": "e12",
+        "4": "e13",
+        "5": "a13",
+        "6": "a12",
+        "7": "a11",
+        "8": "a10"
+      }
+    }
+  ]
+}
