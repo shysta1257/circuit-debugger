@@ -12,6 +12,7 @@ import sys
 from collections.abc import Sequence
 
 from . import __version__
+from . import dataset as ds_tools
 from .io import load_circuit
 from .netlist import Netlist
 from .rules import RULES, Issue, Severity, check
@@ -93,6 +94,22 @@ def cmd_rules(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_dataset_stats(args: argparse.Namespace) -> int:
+    print(ds_tools.stats(ds_tools.load_dataset(args.dir)).format())
+    return EXIT_OK
+
+
+def cmd_dataset_split(args: argparse.Namespace) -> int:
+    ds = ds_tools.load_dataset(args.dir)
+    assignment = ds_tools.write_split(ds, args.out, tuple(args.ratios), args.seed)
+    for split in ds_tools.SPLITS:
+        part = [s for s in ds.samples if assignment[s.group] == split]
+        st = ds_tools.stats(ds, part)
+        print(f"{split:<6} {st.circuits:>3} circuits {st.images:>5} images")
+    print(f"wrote {args.out}/data.yaml")
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="circuit-debugger",
@@ -116,6 +133,20 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_rules = sub.add_parser("rules", help="list available rules")
     p_rules.set_defaults(func=cmd_rules)
+
+    p_ds = sub.add_parser("dataset", help="photo dataset tools (YOLO format)")
+    ds_sub = p_ds.add_subparsers(dest="dataset_command", required=True)
+    p_stats = ds_sub.add_parser("stats", help="validate labels and count boxes per class")
+    p_stats.add_argument("dir", help="raw export: classes.txt, images/, labels/")
+    p_stats.set_defaults(func=cmd_dataset_stats)
+    p_split = ds_sub.add_parser("split", help="split by circuit into train/val/test")
+    p_split.add_argument("dir", help="raw export: classes.txt, images/, labels/")
+    p_split.add_argument("out", help="output folder (must not exist)")
+    p_split.add_argument(
+        "--ratios", type=float, nargs=3, default=[0.7, 0.15, 0.15], metavar=("TRAIN", "VAL", "TEST")
+    )
+    p_split.add_argument("--seed", type=int, default=0)
+    p_split.set_defaults(func=cmd_dataset_split)
     return parser
 
 

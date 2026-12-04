@@ -1,0 +1,6 @@
+resistor
+led
+wire
+capacitor
+ic
+board_corner
