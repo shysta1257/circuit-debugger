@@ -17,7 +17,16 @@ dependencies = [
 circuit-debugger = "circuit_debugger.cli:main"
 
 [project.optional-dependencies]
+vision = [
+    "numpy>=1.24",
+    "opencv-python-headless>=4.8",
+]
+yolo = [
+    "circuit-debugger[vision]",
+    "ultralytics>=8.3",
+]
 dev = [
+    "circuit-debugger[vision]",
     "pytest>=8.0",
     "ruff>=0.6",
 ]
