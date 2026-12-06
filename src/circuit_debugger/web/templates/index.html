@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Circuit Debugger</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <h1>Circuit Debugger</h1>
+    <p>Upload a photo of a breadboard (or a circuit JSON) to find likely wiring mistakes.</p>
+  </header>
+
+  <main>
+    <form id="form">
+      <div class="row">
+        <label>Circuit
+          <input type="file" name="file" accept=".json,.jpg,.jpeg,.png,.bmp,.webp" required>
+          <small>Photo or circuit JSON</small>
+        </label>
+        <label>Expected design <em>(optional)</em>
+          <input type="file" name="design" accept=".json">
+          <small>JSON to compare against</small>
+        </label>
+        <label class="photo-only">Detections <em>({{ "optional" if has_model else "needed for photos" }})</em>
+          <input type="file" name="detections" accept=".json">
+          <small>{{ "Overrides the model" if has_model else "No model loaded on this server" }}</small>
+        </label>
+        <label class="photo-only">Supply holes
+          <input type="text" name="supply" value="T+1,T-1" size="9">
+          <small>Where + and - connect</small>
+        </label>
+      </div>
+      <div class="row actions">
+        <button type="submit">Check</button>
+        <span>or try an example:</span>
+        <select id="examples"><option value="">choose…</option></select>
+      </div>
+    </form>
+
+    <p id="status" role="status"></p>
+
+    <section id="result" hidden>
+      <div id="summary"></div>
+      <div class="layout">
+        <div id="board-wrap">
+          <img id="board" alt="Board with detected components">
+          <div id="overlay"></div>
+        </div>
+        <aside>
+          <ol id="issues"></ol>
+          <ul id="notes"></ul>
+        </aside>
+      </div>
+      <details>
+        <summary>Recovered circuit (JSON)</summary>
+        <pre id="circuit-json"></pre>
+      </details>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
