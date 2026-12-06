@@ -10,4 +10,4 @@ When a breadboard project doesn't work, it's often a wrong connection that's rea
 3. **Checks + advice:** rule-based checks (LED without a resistor, short across rails, reversed polarity) with plain-English explanations ✅ 7 checks built, plus comparison with the expected circuit design
 
 ## Status
-The whole pipeline runs: `circuit-debugger check photo.jpg` finds the board, maps detected parts onto holes, rebuilds the netlist and checks it, and `circuit-debugger compare photo.jpg design.json` flags differences from the intended circuit. It is tested on synthetic photos. Next up: collecting and labelling real photos (see `DATASET.md`), then training YOLO and measuring accuracy.
+The whole pipeline runs: `circuit-debugger check photo.jpg` finds the board, maps detected parts onto holes, rebuilds the netlist and checks it, and `circuit-debugger compare photo.jpg design.json` flags differences from the intended circuit. A web demo (`circuit-debugger serve`, or `docker run`) shows the board with clickable problems. It is tested on synthetic photos. Next up: collecting and labelling real photos (see `DATASET.md`), then training YOLO and measuring accuracy.

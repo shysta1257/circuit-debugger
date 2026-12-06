@@ -23,3 +23,16 @@ jobs:
         run: ruff check . && ruff format --check .
       - name: Test
         run: pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t circuit-debugger .
+      - name: Smoke test
+        run: |
+          docker run -d -p 8000:8000 --name demo circuit-debugger
+          for i in $(seq 1 30); do curl -sf localhost:8000/api/examples && break; sleep 1; done
+          curl -sf localhost:8000/ | grep -q "Circuit Debugger"
+          curl -sf -F "file=@examples/rail_short.json" localhost:8000/api/check | grep -q short-circuit
