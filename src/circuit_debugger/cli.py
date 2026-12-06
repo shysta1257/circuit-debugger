@@ -10,17 +10,73 @@ import argparse
 import json
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from . import __version__
 from . import dataset as ds_tools
 from .compare import compare
-from .io import load_circuit
+from .io import load_circuit, save_circuit
 from .netlist import Netlist
 from .rules import RULES, Issue, Severity, check
 
 EXIT_OK = 0
 EXIT_ISSUES = 1
 EXIT_INPUT_ERROR = 2
+
+
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+
+
+def _is_photo(path: str) -> bool:
+    return Path(path).suffix.lower() in IMAGE_SUFFIXES
+
+
+def _load_any(args: argparse.Namespace):
+    """Circuit from JSON, or from a photo (then also the PhotoResult, else None)."""
+    if not _is_photo(args.file):
+        return load_circuit(args.file), None
+    try:
+        import cv2
+
+        from .vision.detect import YoloDetector, load_detections, save_detections
+        from .vision.pipeline import circuit_from_photo
+    except ImportError:
+        raise ValueError('photos need the vision extra: pip install -e ".[vision]"') from None
+    image = cv2.imread(args.file)
+    if image is None:
+        raise ValueError(f"{args.file}: not a readable image")
+    if args.detections:
+        detections = load_detections(args.detections)
+    elif args.model:
+        detections = YoloDetector(args.model)(image)
+    else:
+        raise ValueError("a photo needs --model weights.pt or --detections file.json")
+    supply = tuple(h.strip() for h in args.supply.split(","))
+    if len(supply) != 2:
+        raise ValueError("--supply needs two holes: PLUS,MINUS (e.g. T+1,T-1)")
+    result = circuit_from_photo(image, detections, supply=supply)
+    for det, why in result.skipped:
+        print(f"note: skipped {det.cls} at {[round(v) for v in det.box]}: {why}", file=sys.stderr)
+    for note in result.notes:
+        print(f"note: {note}", file=sys.stderr)
+    if args.save_json:
+        save_circuit(result.circuit, args.save_json)
+    if args.save_detections:
+        save_detections(detections, args.save_detections)
+    return result.circuit, result
+
+
+def _photo_outputs(args: argparse.Namespace, photo, issues: list[Issue]) -> list[Issue]:
+    if photo is None:
+        return issues
+    from .vision.pipeline import annotate, soften_polarity
+
+    issues = soften_polarity(issues, photo.guessed_polarity)
+    if args.annotate:
+        import cv2
+
+        cv2.imwrite(args.annotate, annotate(photo, issues))
+    return sorted(issues, key=lambda i: (i.severity != Severity.ERROR, i.rule))
 
 
 def _load_netlist(path: str) -> Netlist:
@@ -66,8 +122,9 @@ def _rule_list(value: str) -> list[str]:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    netlist = _load_netlist(args.file)
-    issues = check(netlist, only=args.rules)
+    circuit, photo = _load_any(args)
+    issues = check(circuit.build_netlist(), only=args.rules)
+    issues = _photo_outputs(args, photo, issues)
     if args.json:
         print(
             json.dumps({"file": args.file, "issues": [_issue_to_dict(i) for i in issues]}, indent=2)
@@ -79,8 +136,8 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 def cmd_compare(args: argparse.Namespace) -> int:
     expected = load_circuit(args.expected)
-    actual = load_circuit(args.file)
-    issues = compare(expected, actual)
+    actual, photo = _load_any(args)
+    issues = _photo_outputs(args, photo, compare(expected, actual))
     if args.json:
         out = {"file": args.file, "expected": args.expected}
         print(json.dumps(out | {"issues": [_issue_to_dict(i) for i in issues]}, indent=2))
@@ -123,6 +180,16 @@ def cmd_dataset_split(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _photo_options(p: argparse.ArgumentParser) -> None:
+    g = p.add_argument_group("photo input")
+    g.add_argument("--model", help="YOLO weights (.pt) to detect components")
+    g.add_argument("--detections", help="detections JSON instead of a model")
+    g.add_argument("--supply", default="T+1,T-1", help="holes of the supply: PLUS,MINUS")
+    g.add_argument("--annotate", metavar="PNG", help="save a debug image of the board")
+    g.add_argument("--save-json", metavar="JSON", help="save the recovered circuit")
+    g.add_argument("--save-detections", metavar="JSON", help="save the raw detections")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="circuit-debugger",
@@ -132,17 +199,19 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_check = sub.add_parser("check", help="check a circuit for wiring mistakes")
-    p_check.add_argument("file", help="circuit JSON file")
+    p_check.add_argument("file", help="circuit JSON file or photo")
     p_check.add_argument("--json", action="store_true", help="machine-readable output")
     p_check.add_argument(
         "--rules", type=_rule_list, metavar="R1,R2", help="only run these rules (comma-separated)"
     )
+    _photo_options(p_check)
     p_check.set_defaults(func=cmd_check)
 
     p_cmp = sub.add_parser("compare", help="compare a circuit with its expected design")
-    p_cmp.add_argument("file", help="the circuit as built (JSON)")
+    p_cmp.add_argument("file", help="the circuit as built (JSON or photo)")
     p_cmp.add_argument("expected", help="the expected design (JSON)")
     p_cmp.add_argument("--json", action="store_true", help="machine-readable output")
+    _photo_options(p_cmp)
     p_cmp.set_defaults(func=cmd_compare)
 
     p_net = sub.add_parser("netlist", help="print the nets (which pins are connected)")
