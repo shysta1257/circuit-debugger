@@ -25,14 +25,22 @@ yolo = [
     "circuit-debugger[vision]",
     "ultralytics>=8.3",
 ]
-dev = [
+web = [
     "circuit-debugger[vision]",
+    "flask>=3.0",
+    "gunicorn>=22.0",
+]
+dev = [
+    "circuit-debugger[web]",
     "pytest>=8.0",
     "ruff>=0.6",
 ]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"circuit_debugger.web" = ["templates/*.html", "static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

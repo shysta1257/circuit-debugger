@@ -133,18 +133,26 @@ def soften_polarity(issues: list[Issue], guessed: set[str]) -> list[Issue]:
 
 def annotate(result: PhotoResult, issues: list[Issue]) -> np.ndarray:
     """Warped board with the hole grid, component boxes and problem holes drawn on it."""
-    img = result.warped.copy()
-    grid = result.grid
+    return annotate_board(result.warped, result.grid, result.circuit, result.boxes, issues)
+
+
+def annotate_board(
+    image: np.ndarray,
+    grid: HoleGrid,
+    circuit: Circuit,
+    boxes: dict[str, tuple[float, float, float, float]],
+    issues: list[Issue],
+) -> np.ndarray:
+    img = image.copy()
     for x, y in grid.xy:
         cv2.circle(img, (round(x), round(y)), 2, (200, 200, 200), -1)
     bad = {h for i in issues for h in i.holes}
     flagged = {c for i in issues for c in i.components}
-    for cid, (x1, y1, x2, y2) in result.boxes.items():
+    for cid, (x1, y1, x2, y2) in boxes.items():
         colour = (0, 0, 255) if cid in flagged else (0, 170, 0)
         cv2.rectangle(img, (round(x1), round(y1)), (round(x2), round(y2)), colour, 2)
         cv2.putText(img, cid, (round(x1), round(y1) - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.5, colour, 1)
-        comp = result.circuit.component(cid)
-        for h in comp.pins.values():
+        for h in circuit.component(cid).pins.values():
             hx, hy = grid.hole_xy(h)
             r = round(grid.px * 0.4)
             cv2.circle(img, (round(hx), round(hy)), r, (0, 0, 255) if h in bad else colour, 2)

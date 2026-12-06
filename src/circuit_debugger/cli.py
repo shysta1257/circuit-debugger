@@ -180,6 +180,15 @@ def cmd_dataset_split(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_serve(args: argparse.Namespace) -> int:
+    try:
+        from .web.app import create_app
+    except ImportError:
+        raise ValueError('the web demo needs: pip install -e ".[web]"') from None
+    create_app(model=args.model).run(host=args.host, port=args.port, debug=False)
+    return EXIT_OK
+
+
 def _photo_options(p: argparse.ArgumentParser) -> None:
     g = p.add_argument_group("photo input")
     g.add_argument("--model", help="YOLO weights (.pt) to detect components")
@@ -221,6 +230,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_rules = sub.add_parser("rules", help="list available rules")
     p_rules.set_defaults(func=cmd_rules)
+
+    p_srv = sub.add_parser("serve", help="run the web demo")
+    p_srv.add_argument("--host", default="127.0.0.1")
+    p_srv.add_argument("--port", type=int, default=5000)
+    p_srv.add_argument("--model", help="YOLO weights (.pt) for photo detection")
+    p_srv.set_defaults(func=cmd_serve)
 
     p_ds = sub.add_parser("dataset", help="photo dataset tools (YOLO format)")
     ds_sub = p_ds.add_subparsers(dest="dataset_command", required=True)
