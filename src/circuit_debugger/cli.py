@@ -13,6 +13,7 @@ from collections.abc import Sequence
 
 from . import __version__
 from . import dataset as ds_tools
+from .compare import compare
 from .io import load_circuit
 from .netlist import Netlist
 from .rules import RULES, Issue, Severity, check
@@ -76,6 +77,18 @@ def cmd_check(args: argparse.Namespace) -> int:
     return EXIT_ISSUES if any(i.severity == Severity.ERROR for i in issues) else EXIT_OK
 
 
+def cmd_compare(args: argparse.Namespace) -> int:
+    expected = load_circuit(args.expected)
+    actual = load_circuit(args.file)
+    issues = compare(expected, actual)
+    if args.json:
+        out = {"file": args.file, "expected": args.expected}
+        print(json.dumps(out | {"issues": [_issue_to_dict(i) for i in issues]}, indent=2))
+    else:
+        print("Matches the design." if not issues else _format_issues(issues))
+    return EXIT_ISSUES if any(i.severity == Severity.ERROR for i in issues) else EXIT_OK
+
+
 def cmd_netlist(args: argparse.Namespace) -> int:
     netlist = _load_netlist(args.file)
     if args.json:
@@ -125,6 +138,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--rules", type=_rule_list, metavar="R1,R2", help="only run these rules (comma-separated)"
     )
     p_check.set_defaults(func=cmd_check)
+
+    p_cmp = sub.add_parser("compare", help="compare a circuit with its expected design")
+    p_cmp.add_argument("file", help="the circuit as built (JSON)")
+    p_cmp.add_argument("expected", help="the expected design (JSON)")
+    p_cmp.add_argument("--json", action="store_true", help="machine-readable output")
+    p_cmp.set_defaults(func=cmd_compare)
 
     p_net = sub.add_parser("netlist", help="print the nets (which pins are connected)")
     p_net.add_argument("file", help="circuit JSON file")
