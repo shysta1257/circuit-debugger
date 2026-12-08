@@ -233,6 +233,27 @@ def cmd_eval_detections(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_benchmark(args: argparse.Namespace) -> int:
+    from . import benchmark as bm
+
+    designs = bm.load_designs(args.designs)
+    results = bm.run_benchmark(designs, args.per_design, args.seed)
+    summary = bm.summarise(results)
+    alarms = bm.false_alarms(designs)
+    print(bm.format_summary(summary, alarms, len(designs)))
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        data = {
+            "seed": args.seed,
+            "designs": sorted(designs),
+            "false_alarms": alarms,
+            "summary": summary,
+            "mutants": [vars(r) for r in results],
+        }
+        Path(args.out).write_text(json.dumps(data, indent=2) + "\n")
+    return EXIT_OK
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     try:
         from .web.app import create_app
@@ -298,6 +319,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_ed.add_argument("--conf", type=float, default=0.25, help="threshold for P and R")
     p_ed.add_argument("--json", action="store_true")
     p_ed.set_defaults(func=cmd_eval_detections)
+
+    p_bm = sub.add_parser("benchmark", help="break correct circuits on purpose, count catches")
+    p_bm.add_argument("designs", help="folder of correct circuit JSON files")
+    p_bm.add_argument("--per-design", type=int, default=10, help="mutants per mistake type")
+    p_bm.add_argument("--seed", type=int, default=0)
+    p_bm.add_argument("--out", help="write all results as JSON")
+    p_bm.set_defaults(func=cmd_benchmark)
 
     p_srv = sub.add_parser("serve", help="run the web demo")
     p_srv.add_argument("--host", default="127.0.0.1")

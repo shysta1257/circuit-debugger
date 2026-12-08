@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "name": "Three red LEDs in series from 9 V",
+  "description": "Correct circuit used as a starting point for the bug benchmark.",
+  "components": [
+    {
+      "id": "V1",
+      "type": "power",
+      "pins": {
+        "+": "T+1",
+        "-": "T-1"
+      },
+      "volts": 9
+    },
+    {
+      "id": "W1",
+      "type": "wire",
+      "pins": {
+        "1": "T+5",
+        "2": "a10"
+      }
+    },
+    {
+      "id": "R1",
+      "type": "resistor",
+      "pins": {
+        "1": "b10",
+        "2": "b14"
+      },
+      "ohms": "220"
+    },
+    {
+      "id": "D1",
+      "type": "led",
+      "pins": {
+        "anode": "c14",
+        "cathode": "c15"
+      },
+      "color": "red"
+    },
+    {
+      "id": "D2",
+      "type": "led",
+      "pins": {
+        "anode": "d15",
+        "cathode": "d16"
+      },
+      "color": "red"
+    },
+    {
+      "id": "D3",
+      "type": "led",
+      "pins": {
+        "anode": "c16",
+        "cathode": "c17"
+      },
+      "color": "red"
+    },
+    {
+      "id": "W2",
+      "type": "wire",
+      "pins": {
+        "1": "a17",
+        "2": "T-8"
+      }
+    }
+  ]
+}
