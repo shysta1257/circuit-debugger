@@ -196,6 +196,7 @@ def test_all_rules_registered():
         "floating-pin",
         "ic-not-straddling",
         "ic-power",
+        "led-current",
     }
 
 
@@ -217,3 +218,58 @@ def test_every_issue_has_explanation():
     c = good_led_circuit().add(Wire("W3", {"1": "T+20", "2": "T-20"}))
     for issue in check(c.build_netlist()):
         assert len(issue.explanation) > 40
+
+
+# --- LED current (Ohm's law) -----------------------------------------------------
+
+
+def led_string(ohms, color="red", volts=5.0, extra_led=False):
+    parts = [
+        PowerSupply("V1", {"+": "T+1", "-": "T-1"}, volts=volts),
+        Wire("W1", {"1": "T+5", "2": "a10"}),
+        Resistor("R1", {"1": "b10", "2": "b14"}, ohms=ohms),
+    ]
+    if extra_led:
+        parts += [
+            LED("D1", {"anode": "c14", "cathode": "c15"}, color=color),
+            LED("D2", {"anode": "d15", "cathode": "d16"}, color=color),
+            Wire("W2", {"1": "a16", "2": "T-6"}),
+        ]
+    else:
+        parts += [
+            LED("D1", {"anode": "c14", "cathode": "c15"}, color=color),
+            Wire("W2", {"1": "a15", "2": "T-6"}),
+        ]
+    return Circuit().add(*parts)
+
+
+def current_issues(c):
+    return [i for i in check(c.build_netlist()) if i.rule == "led-current"]
+
+
+def test_220_ohm_red_led_is_fine():
+    assert current_issues(led_string(220)) == []  # (5 - 2) / 220 = 13.6 mA
+
+
+def test_too_small_resistor():
+    (issue,) = current_issues(led_string(10))
+    assert issue.severity is Severity.ERROR
+    assert "300 mA" in issue.message and "200 Ω" in issue.explanation
+
+
+def test_too_large_resistor_is_dim():
+    (issue,) = current_issues(led_string(1_000_000))
+    assert issue.severity is Severity.WARNING and "dim" in issue.message
+
+
+def test_supply_too_low_for_two_blue_leds():
+    (issue,) = current_issues(led_string(100, color="blue", extra_led=True))
+    assert "not enough" in issue.message and "D1, D2" in issue.message
+
+
+def test_two_leds_in_series_share_one_issue():
+    assert len(current_issues(led_string(5, extra_led=True))) == 1
+
+
+def test_unknown_resistor_value_is_skipped():
+    assert current_issues(led_string(0)) == []

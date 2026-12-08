@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from .breadboard import TOP_ROWS
-from .components import IC, LED, Component, PowerSupply, Resistor, Wire
+from .components import IC, LED, Component, PowerSupply, Resistor, Wire, format_ohms
 from .netlist import Netlist, net_node
 
 
@@ -305,4 +305,124 @@ def ic_power(nl: Netlist) -> list[Issue]:
                         holes=(ic.pins[pin],),
                     )
                 )
+    return issues
+
+
+# --- electrical check: LED current -------------------------------------------------
+
+#: Typical forward voltage by LED colour (volts). Blue/white are InGaN, ~3 V.
+LED_FORWARD_VOLTS = {
+    "red": 2.0,
+    "orange": 2.0,
+    "yellow": 2.1,
+    "green": 2.2,
+    "blue": 3.0,
+    "white": 3.0,
+    "uv": 3.3,
+}
+LED_MAX_MA = 25.0  # most 5 mm LEDs are rated 20 mA continuous; a bit of margin
+LED_MIN_MA = 1.0  # below this a standard LED is hard to see
+
+
+def _series_walk(nl: Netlist, net: str, came_from: str, enter_led_at: str):
+    """Follow a simple series path (every net in between has exactly two pins) until a
+    supply terminal. Returns (supply net, [parts]) or None if the path branches, hits
+    another kind of part, or goes through an LED the wrong way."""
+    supplies = nl.supply_nets()
+    parts: list[Component] = []
+    seen = {came_from}
+    while net not in supplies:
+        nxt = [
+            (cid, pin)
+            for cid, pin in nl.pins_on(net)
+            if cid not in seen and not isinstance(nl.circuit.component(cid), Wire)
+        ]
+        if len(nxt) != 1:
+            return None
+        cid, pin = nxt[0]
+        comp = nl.circuit.component(cid)
+        if isinstance(comp, LED):
+            if pin != enter_led_at:
+                return None
+        elif not isinstance(comp, Resistor):
+            return None
+        (other,) = [p for p in comp.pins if p != pin]
+        parts.append(comp)
+        seen.add(cid)
+        net = nl.net_of(cid, other)
+    return net, parts
+
+
+@rule("led-current")
+def led_current(nl: Netlist) -> list[Issue]:
+    """Ohm's law on simple series strings: I = (V - sum of LED forward voltages) / R."""
+    supplies = nl.supply_nets()
+    done: set[str] = set()
+    issues = []
+    for led in (c for c in nl.circuit.components if isinstance(c, LED)):
+        if led.id in done:
+            continue
+        up = _series_walk(nl, nl.net_of(led.id, "anode"), led.id, "cathode")
+        down = _series_walk(nl, nl.net_of(led.id, "cathode"), led.id, "anode")
+        if up is None or down is None:
+            continue
+        (top, up_parts), (bottom, down_parts) = up, down
+        (s1, p1), (s2, p2) = supplies[top], supplies[bottom]
+        if s1 != s2 or (p1, p2) != ("+", "-"):
+            continue
+        chain = [led, *up_parts, *down_parts]
+        leds = [c for c in chain if isinstance(c, LED)]
+        resistors = [c for c in chain if isinstance(c, Resistor)]
+        done.update(c.id for c in leds)
+        ohms = sum(r.ohms for r in resistors)
+        if not resistors or ohms <= 0:
+            continue  # no resistor: led-no-resistor; unknown value (e.g. from a photo): skip
+        volts = nl.circuit.component(s1).volts
+        vf = sum(LED_FORWARD_VOLTS.get(x.color.lower(), 2.0) for x in leds)
+        names = ", ".join(x.id for x in leds)
+        r_names = " + ".join(f"{r.id} {format_ohms(r.ohms)}" for r in resistors)
+        holes = tuple(h for c in chain for h in c.pins.values())
+        ids = tuple(c.id for c in chain)
+        if volts <= vf:
+            issues.append(
+                Issue(
+                    "led-current",
+                    Severity.WARNING,
+                    f"{volts:g} V is not enough to light {names} (needs about {vf:g} V)",
+                    "Each LED drops roughly 2 V (red) to 3 V (blue/white). LEDs in series add "
+                    "up, so the supply must be higher than their total. Use fewer LEDs in "
+                    "series or a higher supply voltage.",
+                    ids,
+                    holes,
+                )
+            )
+            continue
+        ma = (volts - vf) / ohms * 1000
+        calc = f"({volts:g} V - {vf:g} V) / {format_ohms(ohms)} = {ma:.1f} mA"
+        if ma > LED_MAX_MA:
+            good = (volts - vf) / 0.015
+            issues.append(
+                Issue(
+                    "led-current",
+                    Severity.ERROR,
+                    f"{names} gets about {ma:.0f} mA, more than the ~20 mA it is rated for",
+                    f"Ohm's law: {calc} through {r_names}. That shortens the LED's life or "
+                    f"burns it out. Use a larger resistor, about {format_ohms(good)} for "
+                    "15 mA.",
+                    ids,
+                    holes,
+                )
+            )
+        elif ma < LED_MIN_MA:
+            issues.append(
+                Issue(
+                    "led-current",
+                    Severity.WARNING,
+                    f"{names} gets only {ma:.2f} mA and will be very dim",
+                    f"Ohm's law: {calc} through {r_names}. Standard LEDs need a few mA to be "
+                    "clearly visible; use a smaller resistor (220-470 Ω at 5 V).",
+                    ids,
+                    holes,
+                )
+            )
     return issues

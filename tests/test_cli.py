@@ -7,6 +7,7 @@ import pytest
 
 from circuit_debugger import __version__
 from circuit_debugger.cli import EXIT_INPUT_ERROR, EXIT_ISSUES, EXIT_OK, main
+from circuit_debugger.rules import RULES
 
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
 
@@ -79,7 +80,7 @@ def test_netlist_text_and_json(capsys):
 def test_rules_subcommand_lists_all(capsys):
     assert main(["rules"]) == EXIT_OK
     out = capsys.readouterr().out.split()
-    assert "short-circuit" in out and len(out) == 7
+    assert "short-circuit" in out and len(out) == len(RULES)
 
 
 def test_missing_file(capsys):
