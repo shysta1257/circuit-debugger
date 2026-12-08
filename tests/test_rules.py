@@ -197,6 +197,7 @@ def test_all_rules_registered():
         "ic-not-straddling",
         "ic-power",
         "led-current",
+        "led-no-path",
     }
 
 
@@ -273,3 +274,48 @@ def test_two_leds_in_series_share_one_issue():
 
 def test_unknown_resistor_value_is_skipped():
     assert current_issues(led_string(0)) == []
+
+
+# --- direction-aware checks (found by the bug benchmark) ---------------------------
+
+
+def two_parallel_leds(d1_reversed=False, ground_on_plus=False):
+    d1 = {"anode": "c15", "cathode": "c14"} if d1_reversed else {"anode": "c14", "cathode": "c15"}
+    return Circuit().add(
+        supply(),
+        Wire("W1", {"1": "T+5", "2": "a10"}),
+        Resistor("R1", {"1": "b10", "2": "b14"}, ohms=220),
+        LED("D1", d1),
+        Wire("W2", {"1": "a15", "2": "T+6" if ground_on_plus else "T-6"}),
+        Wire("W3", {"1": "T+15", "2": "a20"}),
+        Resistor("R2", {"1": "b20", "2": "b24"}, ohms=220),
+        LED("D2", {"anode": "c24", "cathode": "c25"}),
+        Wire("W4", {"1": "a25", "2": "T-16"}),
+    )
+
+
+def test_parallel_leds_are_fine():
+    assert rules_hit(two_parallel_leds()) == set()
+
+
+def test_reversed_led_next_to_a_working_one():
+    # Before: the path "backwards" through D2 hid the mistake.
+    assert rules_hit(two_parallel_leds(d1_reversed=True)) == {"led-reversed"}
+
+
+def test_led_with_both_ends_on_plus():
+    issues = [i for i in check(two_parallel_leds(ground_on_plus=True).build_netlist())]
+    assert [i.rule for i in issues] == ["led-no-path"]
+    assert "V1+" in issues[0].explanation
+
+
+def test_led_driven_by_chip_is_not_flagged():
+    ic = dip8()
+    c = Circuit().add(
+        supply(),
+        ic,
+        Resistor("R1", {"1": "a12", "2": "a30"}, ohms=330),
+        LED("D1", {"anode": "b30", "cathode": "b31"}),
+        Wire("W1", {"1": "a31", "2": "T+31"}),
+    )
+    assert "led-no-path" not in rules_hit(c)

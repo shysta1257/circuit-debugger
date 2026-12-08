@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "name": "led-no-path pass",
+  "description": "Correct circuit for rule led-reversed",
+  "components": [
+    {
+      "id": "V1",
+      "type": "power",
+      "pins": {
+        "+": "T+1",
+        "-": "T-1"
+      },
+      "volts": 5
+    },
+    {
+      "id": "W1",
+      "type": "wire",
+      "pins": {
+        "1": "T+5",
+        "2": "a10"
+      }
+    },
+    {
+      "id": "R1",
+      "type": "resistor",
+      "pins": {
+        "1": "b10",
+        "2": "b14"
+      },
+      "ohms": "220"
+    },
+    {
+      "id": "D1",
+      "type": "led",
+      "pins": {
+        "anode": "c14",
+        "cathode": "c15"
+      }
+    },
+    {
+      "id": "W2",
+      "type": "wire",
+      "pins": {
+        "1": "a15",
+        "2": "T-6"
+      }
+    }
+  ]
+}

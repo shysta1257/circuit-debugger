@@ -1,0 +1,1037 @@
+{
+  "seed": 0,
+  "designs": [
+    "bottom_rail_led",
+    "led_ok",
+    "led_with_decoupling",
+    "ne555_blinker_ok",
+    "three_leds_series",
+    "two_leds_parallel"
+  ],
+  "false_alarms": 0,
+  "summary": {
+    "led-reversed": {
+      "mutants": 9,
+      "check_rate": 0.8888888888888888,
+      "compare_rate": 1.0,
+      "top_rules": [
+        "led-reversed",
+        "led-no-path"
+      ]
+    },
+    "resistor-left-out": {
+      "mutants": 9,
+      "check_rate": 0.6666666666666666,
+      "compare_rate": 1.0,
+      "top_rules": [
+        "led-no-resistor"
+      ]
+    },
+    "leg-one-column-off": {
+      "mutants": 45,
+      "check_rate": 0.9333333333333333,
+      "compare_rate": 1.0,
+      "top_rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    "wire-missing": {
+      "mutants": 18,
+      "check_rate": 0.8888888888888888,
+      "compare_rate": 1.0,
+      "top_rules": [
+        "floating-pin",
+        "led-no-path",
+        "ic-power"
+      ]
+    },
+    "wire-on-wrong-rail": {
+      "mutants": 15,
+      "check_rate": 0.9333333333333333,
+      "compare_rate": 1.0,
+      "top_rules": [
+        "led-no-path",
+        "ic-power"
+      ]
+    },
+    "resistor-too-small": {
+      "mutants": 9,
+      "check_rate": 0.6666666666666666,
+      "compare_rate": 1.0,
+      "top_rules": [
+        "led-current"
+      ]
+    },
+    "ic-not-across-gap": {
+      "mutants": 1,
+      "check_rate": 1.0,
+      "compare_rate": 1.0,
+      "top_rules": [
+        "ic-not-straddling",
+        "ic-power"
+      ]
+    },
+    "all": {
+      "mutants": 106,
+      "check_rate": 0.8773584905660378,
+      "compare_rate": 1.0,
+      "top_rules": []
+    }
+  },
+  "mutants": [
+    {
+      "design": "bottom_rail_led",
+      "mutation": "led-reversed",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-reversed"
+      ]
+    },
+    {
+      "design": "bottom_rail_led",
+      "mutation": "resistor-left-out",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-resistor"
+      ]
+    },
+    {
+      "design": "bottom_rail_led",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "bottom_rail_led",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "bottom_rail_led",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "bottom_rail_led",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "bottom_rail_led",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "bottom_rail_led",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "bottom_rail_led",
+      "mutation": "wire-missing",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "bottom_rail_led",
+      "mutation": "wire-missing",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "bottom_rail_led",
+      "mutation": "wire-on-wrong-rail",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "bottom_rail_led",
+      "mutation": "wire-on-wrong-rail",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "bottom_rail_led",
+      "mutation": "resistor-too-small",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-current"
+      ]
+    },
+    {
+      "design": "led_ok",
+      "mutation": "led-reversed",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-reversed"
+      ]
+    },
+    {
+      "design": "led_ok",
+      "mutation": "resistor-left-out",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-resistor"
+      ]
+    },
+    {
+      "design": "led_ok",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "led_ok",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "led_ok",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "led_ok",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "led_ok",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "led_ok",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "led_ok",
+      "mutation": "wire-missing",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "led_ok",
+      "mutation": "wire-missing",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "led_ok",
+      "mutation": "wire-on-wrong-rail",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "led_ok",
+      "mutation": "wire-on-wrong-rail",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "led_ok",
+      "mutation": "resistor-too-small",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-current"
+      ]
+    },
+    {
+      "design": "led_with_decoupling",
+      "mutation": "led-reversed",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-reversed"
+      ]
+    },
+    {
+      "design": "led_with_decoupling",
+      "mutation": "resistor-left-out",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-resistor"
+      ]
+    },
+    {
+      "design": "led_with_decoupling",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "led_with_decoupling",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "led_with_decoupling",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "led_with_decoupling",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "led_with_decoupling",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "led_with_decoupling",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "led_with_decoupling",
+      "mutation": "wire-missing",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "led_with_decoupling",
+      "mutation": "wire-missing",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "led_with_decoupling",
+      "mutation": "wire-on-wrong-rail",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "led_with_decoupling",
+      "mutation": "wire-on-wrong-rail",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "led_with_decoupling",
+      "mutation": "resistor-too-small",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-current"
+      ]
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "led-reversed",
+      "caught_by_check": false,
+      "caught_by_compare": true,
+      "rules": []
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "resistor-left-out",
+      "caught_by_check": false,
+      "caught_by_compare": true,
+      "rules": []
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "resistor-left-out",
+      "caught_by_check": false,
+      "caught_by_compare": true,
+      "rules": []
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "resistor-left-out",
+      "caught_by_check": false,
+      "caught_by_compare": true,
+      "rules": []
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": false,
+      "caught_by_compare": true,
+      "rules": []
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": false,
+      "caught_by_compare": true,
+      "rules": []
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": false,
+      "caught_by_compare": true,
+      "rules": []
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "wire-missing",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "wire-missing",
+      "caught_by_check": false,
+      "caught_by_compare": true,
+      "rules": []
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "wire-missing",
+      "caught_by_check": false,
+      "caught_by_compare": true,
+      "rules": []
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "wire-missing",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "wire-missing",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "ic-power"
+      ]
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "wire-missing",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "ic-power"
+      ]
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "wire-on-wrong-rail",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "ic-power"
+      ]
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "wire-on-wrong-rail",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "ic-power"
+      ]
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "wire-on-wrong-rail",
+      "caught_by_check": false,
+      "caught_by_compare": true,
+      "rules": []
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "resistor-too-small",
+      "caught_by_check": false,
+      "caught_by_compare": true,
+      "rules": []
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "resistor-too-small",
+      "caught_by_check": false,
+      "caught_by_compare": true,
+      "rules": []
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "resistor-too-small",
+      "caught_by_check": false,
+      "caught_by_compare": true,
+      "rules": []
+    },
+    {
+      "design": "ne555_blinker_ok",
+      "mutation": "ic-not-across-gap",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "ic-not-straddling",
+        "ic-power"
+      ]
+    },
+    {
+      "design": "three_leds_series",
+      "mutation": "led-reversed",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-path",
+        "led-reversed"
+      ]
+    },
+    {
+      "design": "three_leds_series",
+      "mutation": "led-reversed",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-path",
+        "led-reversed"
+      ]
+    },
+    {
+      "design": "three_leds_series",
+      "mutation": "led-reversed",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-path",
+        "led-reversed"
+      ]
+    },
+    {
+      "design": "three_leds_series",
+      "mutation": "resistor-left-out",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-resistor"
+      ]
+    },
+    {
+      "design": "three_leds_series",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "three_leds_series",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "three_leds_series",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "three_leds_series",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "three_leds_series",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "three_leds_series",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "three_leds_series",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "three_leds_series",
+      "mutation": "wire-missing",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "three_leds_series",
+      "mutation": "wire-missing",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "three_leds_series",
+      "mutation": "wire-on-wrong-rail",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "three_leds_series",
+      "mutation": "wire-on-wrong-rail",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "three_leds_series",
+      "mutation": "resistor-too-small",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-current"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "led-reversed",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-reversed"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "led-reversed",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-reversed"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "resistor-left-out",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-resistor"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "resistor-left-out",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-resistor"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "leg-one-column-off",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "wire-missing",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "wire-missing",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "wire-missing",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "wire-missing",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "floating-pin",
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "wire-on-wrong-rail",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "wire-on-wrong-rail",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "wire-on-wrong-rail",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "wire-on-wrong-rail",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-no-path"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "resistor-too-small",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-current"
+      ]
+    },
+    {
+      "design": "two_leds_parallel",
+      "mutation": "resistor-too-small",
+      "caught_by_check": true,
+      "caught_by_compare": true,
+      "rules": [
+        "led-current"
+      ]
+    }
+  ]
+}

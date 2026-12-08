@@ -98,6 +98,36 @@ def _reachable(
     return seen
 
 
+def _flow(nl: Netlist, start_net: str, forward: bool, exclude: str) -> set[str]:
+    """Nets current can flow to (``forward``) or come from (backward) starting at
+    ``start_net``. Resistors conduct both ways; LEDs only from anode to cathode.
+    The search stops at supply terminals: a path ends when it reaches + or -."""
+    supplies = nl.supply_nets()
+    seen = {start_net}
+    queue = deque([start_net])
+    while queue:
+        net = queue.popleft()
+        if net in supplies:
+            continue
+        for comp_key in nl.graph.neighbors(net_node(net)):
+            comp: Component = nl.graph.nodes[comp_key]["component"]
+            if comp.id == exclude:
+                continue
+            if isinstance(comp, Resistor):
+                exits = [p for p in comp.pins if nl.net_of(comp.id, p) != net]
+            elif isinstance(comp, LED):
+                entry, exit_ = ("anode", "cathode") if forward else ("cathode", "anode")
+                exits = [exit_] if nl.net_of(comp.id, entry) == net else []
+            else:
+                continue
+            for pin in exits:
+                nxt = nl.net_of(comp.id, pin)
+                if nxt not in seen:
+                    seen.add(nxt)
+                    queue.append(nxt)
+    return seen
+
+
 def _conducts_dc(comp: Component) -> bool:
     return isinstance(comp, Resistor | LED)
 
@@ -173,9 +203,16 @@ def led_reversed(nl: Netlist) -> list[Issue]:
     plus, minus = _polarity_nets(nl, "+"), _polarity_nets(nl, "-")
     issues = []
     for led in (c for c in nl.circuit.components if isinstance(c, LED)):
-        anode_side = _reachable(nl, nl.net_of(led.id, "anode"), _conducts_dc, led.id)
-        cathode_side = _reachable(nl, nl.net_of(led.id, "cathode"), _conducts_dc, led.id)
-        if anode_side & minus and cathode_side & plus and not anode_side & plus:
+        # Direction matters: other LEDs only conduct one way, so a path that goes
+        # "backwards" through another LED does not count.
+        anode, cathode = nl.net_of(led.id, "anode"), nl.net_of(led.id, "cathode")
+        powered_backwards = plus & _flow(nl, cathode, False, led.id) and minus & _flow(
+            nl, anode, True, led.id
+        )
+        powered_forwards = plus & _flow(nl, anode, False, led.id) and minus & _flow(
+            nl, cathode, True, led.id
+        )
+        if powered_backwards and not powered_forwards:
             issues.append(
                 Issue(
                     rule="led-reversed",
@@ -190,6 +227,49 @@ def led_reversed(nl: Netlist) -> list[Issue]:
                     holes=tuple(led.pins.values()),
                 )
             )
+    return issues
+
+
+@rule("led-no-path")
+def led_no_path(nl: Netlist) -> list[Issue]:
+    """An LED whose circuit touches the supply but offers no + -> LED -> - path, e.g.
+    both ends wired to the same rail. Skipped if a chip is involved (it may drive it)."""
+    plus, minus = _polarity_nets(nl, "+"), _polarity_nets(nl, "-")
+    supply = plus | minus
+    issues = []
+    for led in (c for c in nl.circuit.components if isinstance(c, LED)):
+        anode, cathode = nl.net_of(led.id, "anode"), nl.net_of(led.id, "cathode")
+        if nl.degree(anode) < 2 and anode not in supply:
+            continue  # floating leg: floating-pin reports it
+        if nl.degree(cathode) < 2 and cathode not in supply:
+            continue
+        up, down = _flow(nl, anode, False, led.id), _flow(nl, cathode, True, led.id)
+        if plus & up and minus & down:
+            continue  # lights normally
+        if plus & _flow(nl, cathode, False, led.id) and minus & _flow(nl, anode, True, led.id):
+            continue  # reversed: led-reversed reports it
+        near = _reachable(nl, anode, _conducts_dc, led.id) | _reachable(
+            nl, cathode, _conducts_dc, led.id
+        )
+        if not near & supply:
+            continue  # not connected to the supply at all
+        if any(isinstance(c, IC) for n in near for c in nl.components_on(n)):
+            continue  # a chip may switch it; not modelled
+        touched = sorted({nl.label(n) for n in near & supply})
+        issues.append(
+            Issue(
+                rule="led-no-path",
+                severity=Severity.ERROR,
+                message=f"{led.describe()} has no path from + to - and will not light",
+                explanation=(
+                    f"Its circuit only reaches {', '.join(touched)}, so there is no voltage "
+                    "across it. Usually a wire is on the wrong rail (+ instead of -, or the "
+                    "other way round). One side of the LED must lead to +, the other to -."
+                ),
+                components=(led.id,),
+                holes=tuple(led.pins.values()),
+            )
+        )
     return issues
 
 
