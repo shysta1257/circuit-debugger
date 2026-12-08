@@ -43,7 +43,19 @@ def _swapped(c: Component) -> dict[str, str] | None:
     return {a: b, b: a}
 
 
-def _pin_maps(c: Component) -> list[dict[str, str]]:
+def _compatible(a: Component, e: Component) -> bool:
+    """Same kind of part with the same pins. A photo cannot show capacitor polarity,
+    so an unpolarised capacitor (pins 1/2) may stand for a polarised one (+/-)."""
+    if a.kind != e.kind:
+        return False
+    return set(a.pins) == set(e.pins) or (a.kind == "capacitor" and len(a.pins) == len(e.pins))
+
+
+def _pin_maps(c: Component, e: Component | None = None) -> list[dict[str, str]]:
+    """Possible maps from ``c``'s pin names to the expected part's pin names."""
+    if e is not None and set(e.pins) != set(c.pins):  # e.g. capacitor 1/2 vs +/-
+        (a1, a2), (e1, e2) = sorted(c.pins), sorted(e.pins)
+        return [{a1: e1, a2: e2}, {a1: e2, a2: e1}]
     same = {p: p for p in c.pins}
     if _symmetric(c):
         return [same, _swapped(c)]
@@ -73,14 +85,14 @@ class _Matcher:
 
     def _accept(self, a: Component, e: Component) -> None:
         self.comp_map[a.id] = e.id
-        self.pin_map[a.id] = max(_pin_maps(a), key=lambda m: self._agreement(a, e, m))
+        self.pin_map[a.id] = max(_pin_maps(a, e), key=lambda m: self._agreement(a, e, m))
 
     def run(self) -> None:
         free_exp = dict(self.exp_parts)
         # 1. same id, same kind
         for aid, a in self.act_parts.items():
             e = free_exp.get(aid)
-            if e is not None and e.kind == a.kind and set(e.pins) == set(a.pins):
+            if e is not None and _compatible(a, e):
                 self._accept(a, e)
                 del free_exp[aid]
         # 2. remaining: greedy by kind, best agreement first (power supplies first:
@@ -88,27 +100,27 @@ class _Matcher:
         rest = [a for aid, a in self.act_parts.items() if aid not in self.comp_map]
         rest.sort(key=lambda c: (not isinstance(c, PowerSupply), c.id))
         for a in rest:
-            options = [
-                e for e in free_exp.values() if e.kind == a.kind and set(e.pins) == set(a.pins)
-            ]
+            options = [e for e in free_exp.values() if _compatible(a, e)]
             if not options:
                 continue
             # ties go to the alphabetically first expected id (deterministic)
             options.sort(key=lambda e: e.id)
-            best = max(options, key=lambda e: max(self._agreement(a, e, m) for m in _pin_maps(a)))
+            best = max(
+                options, key=lambda e: max(self._agreement(a, e, m) for m in _pin_maps(a, e))
+            )
             self._accept(a, best)
             del free_exp[best.id]
         # Re-pick the pin order of symmetric parts now that every part is matched.
         for aid, eid in self.comp_map.items():
             a, e = self.act_parts[aid], self.exp_parts[eid]
-            self.pin_map[aid] = max(_pin_maps(a), key=lambda m: self._agreement(a, e, m))
+            self.pin_map[aid] = max(_pin_maps(a, e), key=lambda m: self._agreement(a, e, m))
         # A polarised two-pin part (LED, electrolytic capacitor) that fits perfectly
         # only when turned around is reported once as "backwards", not as four wrong
         # connections.
         for aid, eid in self.comp_map.items():
             a, e = self.act_parts[aid], self.exp_parts[eid]
             swap = _swapped(a)
-            if swap is None or _symmetric(a):
+            if swap is None or _symmetric(a) or set(a.pins) != set(e.pins):
                 continue
             same = self._agreement(a, e, self.pin_map[aid])
             if self._agreement(a, e, swap) > same and self._fits(a, e, swap):

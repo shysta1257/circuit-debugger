@@ -21,7 +21,7 @@ from ..rules import Issue, Severity
 from .board import corners_from_points, find_board_corners, transform_points, warp_board
 from .detect import Detection
 from .grid import BoardGeometry, HoleGrid
-from .pins import estimate_pins
+from .pins import estimate_pin_options
 
 ID_PREFIX = {"resistor": "R", "led": "D", "capacitor": "C", "wire": "W", "ic": "U"}
 CORNER_CLASS = "board_corner"
@@ -89,14 +89,19 @@ def circuit_from_photo(
             result.skipped.append((det, f"unknown class {det.cls!r}"))
             continue
         box = _warped_box(H, det.box)
-        est = estimate_pins(grid, det.cls, box, warped)
-        if est is None:
+        options = estimate_pin_options(
+            grid, det.cls, det.box, warped, lambda pts: transform_points(H, pts)
+        )
+        if not options:
             result.skipped.append((det, "legs could not be placed on holes"))
             continue
-        clash = [h for h in est.pins.values() if h in used]
-        if clash:
+        # best placement whose holes are still free (an earlier part may already
+        # sit in this part's first-choice hole)
+        est = next((o for o in options if not set(o.pins.values()) & set(used)), None)
+        if est is None:
+            taken = [h for h in options[0].pins.values() if h in used]
             result.skipped.append(
-                (det, f"hole(s) {', '.join(clash)} already used by {used[clash[0]]}")
+                (det, f"hole(s) {', '.join(taken)} already used by {used[taken[0]]}")
             )
             continue
         counters[det.cls] = counters.get(det.cls, 0) + 1
