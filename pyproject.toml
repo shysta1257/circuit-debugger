@@ -30,6 +30,10 @@ web = [
     "flask>=3.0",
     "gunicorn>=22.0",
 ]
+experiments = [
+    "circuit-debugger[vision]",
+    "matplotlib>=3.8",
+]
 dev = [
     "circuit-debugger[web]",
     "pytest>=8.0",
