@@ -180,6 +180,59 @@ def cmd_dataset_split(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_eval_netlists(args: argparse.Namespace) -> int:
+    from .evaluate import NetlistReport, netlist_metrics
+
+    pred_dir, gt_dir = Path(args.predicted), Path(args.ground_truth)
+    gt_files = sorted(gt_dir.glob("*.json"))
+    if not gt_files:
+        raise ValueError(f"{gt_dir}: no ground-truth .json files")
+    scores, missing = {}, []
+    for gt in gt_files:
+        pred = pred_dir / gt.name
+        if not pred.exists():
+            missing.append(gt.name)
+            continue
+        scores[gt.stem] = netlist_metrics(load_circuit(gt), load_circuit(pred))
+    report = NetlistReport(scores)
+    if args.json:
+        out = {"totals": report.totals(), "missing": missing}
+        out["circuits"] = {
+            k: {"precision": s.precision, "recall": s.recall, "f1": s.f1, "exact": s.exact}
+            for k, s in scores.items()
+        }
+        print(json.dumps(out, indent=2))
+    else:
+        print(report.format())
+        if missing:
+            print(f"\nno prediction for: {', '.join(missing)}")
+    return EXIT_OK
+
+
+def cmd_eval_detections(args: argparse.Namespace) -> int:
+    from .evaluate import detection_metrics, read_yolo_dir
+
+    lines = Path(args.classes).read_text(encoding="utf-8").splitlines()
+    classes = [n.strip() for n in lines if n.strip()]
+    gts = read_yolo_dir(args.labels, with_conf=False)
+    preds = read_yolo_dir(args.predicted, with_conf=True)
+    report = detection_metrics(preds, gts, classes, args.conf)
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "map50": report.map50,
+                    "map50_95": report.map50_95,
+                    "classes": [vars(c) for c in report.classes],
+                },
+                indent=2,
+            )
+        )
+    else:
+        print(report.format())
+    return EXIT_OK
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     try:
         from .web.app import create_app
@@ -230,6 +283,21 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_rules = sub.add_parser("rules", help="list available rules")
     p_rules.set_defaults(func=cmd_rules)
+
+    p_ev = sub.add_parser("evaluate", help="score predictions against ground truth")
+    ev_sub = p_ev.add_subparsers(dest="eval_command", required=True)
+    p_en = ev_sub.add_parser("netlists", help="recovered circuits vs ground-truth circuits")
+    p_en.add_argument("predicted", help="folder of predicted circuit JSON files")
+    p_en.add_argument("ground_truth", help="folder of ground-truth JSON (same file names)")
+    p_en.add_argument("--json", action="store_true")
+    p_en.set_defaults(func=cmd_eval_netlists)
+    p_ed = ev_sub.add_parser("detections", help="detector mAP, precision and recall")
+    p_ed.add_argument("predicted", help="folder of YOLO .txt predictions with confidence")
+    p_ed.add_argument("labels", help="folder of YOLO .txt ground-truth labels")
+    p_ed.add_argument("--classes", required=True, help="classes.txt")
+    p_ed.add_argument("--conf", type=float, default=0.25, help="threshold for P and R")
+    p_ed.add_argument("--json", action="store_true")
+    p_ed.set_defaults(func=cmd_eval_detections)
 
     p_srv = sub.add_parser("serve", help="run the web demo")
     p_srv.add_argument("--host", default="127.0.0.1")
