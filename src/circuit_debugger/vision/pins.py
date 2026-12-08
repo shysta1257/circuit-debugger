@@ -47,7 +47,7 @@ def _snap(grid: HoleGrid, pts: list[tuple[float, float]]) -> tuple[list[str], fl
 def _line_contrast(image: np.ndarray, a: tuple[float, float], b: tuple[float, float]) -> float:
     """Mean colour distance from the board's typical colour along the segment a-b."""
     h, w = image.shape[:2]
-    board = np.median(image.reshape(-1, image.shape[-1]), axis=0)
+    board = _board_colour(image)
     ts = np.linspace(0.1, 0.9, 25)
     xs = np.clip((a[0] + ts * (b[0] - a[0])).round().astype(int), 0, w - 1)
     ys = np.clip((a[1] + ts * (b[1] - a[1])).round().astype(int), 0, h - 1)
@@ -55,14 +55,32 @@ def _line_contrast(image: np.ndarray, a: tuple[float, float], b: tuple[float, fl
     return float(np.linalg.norm(samples - board, axis=1).mean())
 
 
+_BOARD_COLOUR: dict[tuple, np.ndarray] = {}
+
+
+def _board_colour(image: np.ndarray) -> np.ndarray:
+    """Typical board colour (median pixel), cached per image."""
+    # id() alone could be reused by a new image; add shape and a pixel fingerprint
+    key = (id(image), image.shape, int(image[::53, ::47].sum()))
+    if key not in _BOARD_COLOUR:
+        if len(_BOARD_COLOUR) > 8:
+            _BOARD_COLOUR.clear()
+        _BOARD_COLOUR[key] = np.median(image[::4, ::4].reshape(-1, image.shape[-1]), axis=0)
+    return _BOARD_COLOUR[key]
+
+
 def _blobs(image: np.ndarray, polygon: np.ndarray, px: float) -> list[np.ndarray]:
     """Pixel sets (N, 2 as x, y) of the non-board blobs inside ``polygon`` (the
     detection box in warped space), largest first. Hole dots are too small to count."""
     h, w = image.shape[:2]
-    mask = np.zeros((h, w), np.uint8)
-    cv2.fillPoly(mask, [np.round(polygon).astype(np.int32)], 255)
-    board = np.median(image.reshape(-1, image.shape[-1]), axis=0)
-    dist = np.linalg.norm(image.astype(np.float64) - board, axis=2)
+    x0, y0 = np.maximum(np.floor(polygon.min(axis=0)).astype(int), 0)
+    x1, y1 = np.minimum(np.ceil(polygon.max(axis=0)).astype(int) + 1, [w, h])
+    if x1 <= x0 or y1 <= y0:
+        return []
+    crop = image[y0:y1, x0:x1].astype(np.float64)
+    mask = np.zeros(crop.shape[:2], np.uint8)
+    cv2.fillPoly(mask, [np.round(polygon - [x0, y0]).astype(np.int32)], 255)
+    dist = np.linalg.norm(crop - _board_colour(image), axis=2)
     part = ((dist > 60) & (mask > 0)).astype(np.uint8)
     # opening removes thin printed lines (rail stripes) and specks that would join
     # separate parts into one blob; legs and wires are thicker and survive
@@ -75,7 +93,7 @@ def _blobs(image: np.ndarray, polygon: np.ndarray, px: float) -> list[np.ndarray
         if stats[i, cv2.CC_STAT_AREA] < 0.5 * px * px:
             break
         ys, xs = np.nonzero(labels == i)
-        out.append(np.column_stack([xs, ys]).astype(np.float64))
+        out.append(np.column_stack([xs + x0, ys + y0]).astype(np.float64))
     return out
 
 
@@ -100,7 +118,7 @@ def _trace_ends(image: np.ndarray, a: np.ndarray, b: np.ndarray, px: float):
     Needed because a detector's box is axis-aligned in the photo: when the photo is
     rotated or tilted the box is bigger than the part and its corners overshoot."""
     h, w = image.shape[:2]
-    board = np.median(image.reshape(-1, image.shape[-1]), axis=0)
+    board = _board_colour(image)
     d = b - a
     length = float(np.hypot(*d))
     if length < 1:

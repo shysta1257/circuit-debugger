@@ -48,7 +48,7 @@ def find_board_corners(image: np.ndarray, min_area_fraction: float = 0.15) -> np
     # close the holes and the centre gap so the board is one solid blob
     kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (15, 15))
     mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
-    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
     if not contours:
         raise BoardNotFoundError("no light region found")
     biggest = max(contours, key=cv2.contourArea)
