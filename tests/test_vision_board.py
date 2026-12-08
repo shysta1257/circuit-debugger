@@ -29,7 +29,7 @@ def test_order_corners_portrait_becomes_landscape():
 def test_find_board_in_synthetic_photo():
     photo, _ = make_photo(HoleGrid())
     found = find_board_corners(photo)
-    assert np.abs(found - PHOTO_CORNERS).max() < 6  # pixels
+    assert np.abs(found - PHOTO_CORNERS).max() < 2  # pixels
 
 
 def test_no_board_in_empty_image():

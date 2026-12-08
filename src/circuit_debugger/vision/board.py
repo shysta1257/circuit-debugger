@@ -56,12 +56,50 @@ def find_board_corners(image: np.ndarray, min_area_fraction: float = 0.15) -> np
         raise BoardNotFoundError("largest light region is too small to be the board")
     hull = cv2.convexHull(biggest)
     peri = cv2.arcLength(hull, True)
+    rough = None
     for eps in (0.01, 0.02, 0.03, 0.05):
         approx = cv2.approxPolyDP(hull, eps * peri, True)
         if len(approx) == 4:
-            return order_corners(approx)
-    # fall back to the tightest rotated rectangle
-    return order_corners(cv2.boxPoints(cv2.minAreaRect(hull)))
+            rough = order_corners(approx)
+            break
+    if rough is None:  # fall back to the tightest rotated rectangle
+        rough = order_corners(cv2.boxPoints(cv2.minAreaRect(hull)))
+    return refine_corners(biggest.reshape(-1, 2).astype(np.float32), rough)
+
+
+def refine_corners(contour: np.ndarray, rough: np.ndarray) -> np.ndarray:
+    """Fit a straight line to the contour points along each side and intersect
+    neighbouring lines. A polygon approximation only picks existing contour points,
+    which can sit a few percent away from the true corner."""
+    lines = []
+    for i in range(4):
+        a, b = rough[i], rough[(i + 1) % 4]
+        d = b - a
+        length = float(np.hypot(*d))
+        if length == 0:
+            return rough
+        n = np.array([-d[1], d[0]]) / length
+        t = ((contour - a) @ d) / length**2
+        dist = np.abs((contour - a) @ n)
+        # middle 80% of the side, close to it: avoids the rounded corners themselves
+        near = contour[(t > 0.1) & (t < 0.9) & (dist < max(4.0, 0.03 * length))]
+        if len(near) < 10:
+            return rough
+        vx, vy, x0, y0 = cv2.fitLine(near, cv2.DIST_HUBER, 0, 0.01, 0.01).ravel()
+        lines.append((np.array([x0, y0]), np.array([vx, vy])))
+    out = []
+    for i in range(4):
+        (p1, d1), (p2, d2) = lines[i - 1], lines[i]
+        m = np.array([d1, -d2]).T
+        if abs(np.linalg.det(m)) < 1e-6:
+            return rough
+        t, _ = np.linalg.solve(m, p2 - p1)
+        out.append(p1 + t * d1)
+    refined = np.array(out, dtype=np.float32)
+    # trust the refinement only if it stays close to the rough corners
+    if np.abs(refined - rough).max() > 0.1 * float(np.ptp(rough[:, 0])):
+        return rough
+    return refined
 
 
 def corners_from_points(points: list[tuple[float, float]]) -> np.ndarray:
