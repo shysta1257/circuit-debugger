@@ -101,11 +101,46 @@ def _part_pixels(image: np.ndarray, polygon: np.ndarray, px: float) -> np.ndarra
     return blobs[0] if blobs else None
 
 
-def _axis_ends(pixels: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Ends of a blob along its main axis (PCA): the two leg tips."""
+def _axis_ends(pixels: np.ndarray, px: float | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """Ends of a blob along its main axis: the two leg tips.
+
+    Plain PCA is tilted when the blob also contains a part it touches (a long wire
+    crossing a resistor). With ``px`` given, the axis is found with RANSAC instead:
+    the line that most pixels lie close to, and the ends are taken from the longest
+    unbroken run of those pixels."""
     mean = pixels.mean(axis=0)
     _, _, vt = np.linalg.svd(pixels - mean, full_matrices=False)
     axis = vt[0]
+    if px is not None and len(pixels) > 50:
+        rng = np.random.default_rng(0)
+        tol = 0.25 * px
+        best = None
+        pairs = rng.integers(0, len(pixels), (200, 2))
+        for i, j in pairs:
+            d = pixels[j] - pixels[i]
+            n = float(np.hypot(*d))
+            if n < px:
+                continue
+            u = d / n
+            dist = np.abs((pixels - pixels[i]) @ np.array([-u[1], u[0]]))
+            count = int((dist < tol).sum())
+            if best is None or count > best[0]:
+                best = (count, pixels[i], u)
+        if best is not None:
+            _, p0, u = best
+            dist = np.abs((pixels - p0) @ np.array([-u[1], u[0]]))
+            inl = pixels[dist < tol]
+            mean = inl.mean(axis=0)
+            _, _, vt = np.linalg.svd(inl - mean, full_matrices=False)
+            axis = vt[0]
+            proj = np.sort((inl - mean) @ axis)
+            # longest run without a gap of more than 1.5 pitches (a crossing part or
+            # glare can hide a short piece of a wire)
+            breaks = np.nonzero(np.diff(proj) > 1.5 * px)[0]
+            starts = np.r_[0, breaks + 1]
+            ends = np.r_[breaks, len(proj) - 1]
+            k = int(np.argmax(proj[ends] - proj[starts]))
+            return mean + proj[starts[k]] * axis, mean + proj[ends[k]] * axis
     proj = (pixels - mean) @ axis
     return mean + proj.min() * axis, mean + proj.max() * axis
 
@@ -183,9 +218,13 @@ def two_leg_options(
             np.asarray(to_warped(np.array(c, float))) if to_warped else np.array(c, float)
             for c in candidates
         ]
+        # A detector's box is tight around its own part, so the right blob is the one
+        # whose ends, mapped back to the detector's image, span the box best (IoU);
+        # a crossing wire also passes through the box but doesn't fill it.
+        back = cv2.getPerspectiveTransform(poly.astype(np.float32), corners.astype(np.float32))
         best_fit = None
         for blob in _blobs(image, poly, grid.px):
-            ea, eb = _axis_ends(blob)
+            ea, eb = _axis_ends(blob, grid.px)
             fit = min(
                 min(
                     np.hypot(*(ea - ln[0])) + np.hypot(*(eb - ln[1])),
@@ -193,10 +232,19 @@ def two_leg_options(
                 )
                 for ln in lines
             )
-            if best_fit is None or fit < best_fit[0]:
-                best_fit = (fit, ea, eb)
-        if best_fit is not None and best_fit[0] < 3 * grid.px:
-            _, a, b = best_fit
+            pe = cv2.perspectiveTransform(np.array([[ea, eb]], np.float32), back)[0]
+            bx1, by1 = pe.min(axis=0)
+            bx2, by2 = pe.max(axis=0)
+            # share of the box's width and height that this blob spans; for a thin box
+            # (an axis-aligned part) only its long side counts
+            fx = max(0.0, min(x2, bx2) - max(x1, bx1)) / max(w, 1.0)
+            fy = max(0.0, min(y2, by2) - max(y1, by1)) / max(h, 1.0)
+            cover = fx * fy if min(w, h) > max(w, h) / 4 else max(fx, fy)
+            score = (-round(cover, 1), fit)
+            if best_fit is None or score < best_fit[3]:
+                best_fit = (fit, ea, eb, score)
+        if best_fit is not None and (best_fit[0] < 3 * grid.px or -best_fit[3][0] >= 0.4):
+            _, a, b, _ = best_fit
             d = b - a
             length = float(np.hypot(*d))
             if length > 0.8 * grid.px:
