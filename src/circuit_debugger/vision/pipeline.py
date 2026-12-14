@@ -22,6 +22,7 @@ from .board import corners_from_points, find_board_corners, transform_points, wa
 from .detect import Detection
 from .grid import BoardGeometry, HoleGrid
 from .pins import estimate_pin_options
+from .register import register_to_holes
 
 ID_PREFIX = {"resistor": "R", "led": "D", "capacitor": "C", "wire": "W", "ic": "U"}
 CORNER_CLASS = "board_corner"
@@ -37,6 +38,7 @@ class PhotoResult:
     skipped: list[tuple[Detection, str]] = field(default_factory=list)  # (detection, why)
     notes: list[str] = field(default_factory=list)
     guessed_polarity: set[str] = field(default_factory=set)  # LED ids
+    registration: dict = field(default_factory=dict)  # hole-fit details
 
 
 def _warped_box(H: np.ndarray, box: tuple[float, float, float, float]) -> tuple:
@@ -72,11 +74,17 @@ def circuit_from_photo(
     corners = (
         corners_from_points(corners_pts) if len(corners_pts) == 4 else find_board_corners(image)
     )
-    warped, H = warp_board(image, corners, grid.size)
+    _, H = warp_board(image, corners, grid.size)
+    # The outline only gives a rough fit (and none on a light background); the
+    # visible holes pin the grid down exactly.
+    H, reg = register_to_holes(image, H, grid)
+    warped = cv2.warpPerspective(image, H, grid.size)
 
     circuit = Circuit(board=board)
     circuit.add(PowerSupply("V1", {"+": supply[0], "-": supply[1]}, volts=volts))
-    result = PhotoResult(circuit, warped, H, grid, {})
+    result = PhotoResult(circuit, warped, H, grid, {}, registration=reg)
+    if not reg["used"]:
+        result.notes.append("could not fit the grid to the holes; using the board outline")
     used: dict[str, str] = {board.hole(h).name: "V1" for h in supply}  # hole -> component id
     counters: dict[str, int] = {}
 
