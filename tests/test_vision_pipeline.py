@@ -92,7 +92,8 @@ def test_photo_rebuilds_the_designed_circuit(tmp_path):
 
 
 def test_photo_with_missing_resistor_is_caught():
-    photo, dets = synthetic([LAYOUT[0], ("led", ("b10", "b15")), LAYOUT[3]])
+    layout = [("wire", ("T+5", "j10")), ("led", ("i10", "i15")), ("wire", ("j15", "T-6"))]
+    photo, dets = synthetic(layout)
     result = circuit_from_photo(photo, dets)
     assert "led-no-resistor" in {i.rule for i in check(result.circuit.build_netlist())}
 

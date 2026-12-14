@@ -58,8 +58,10 @@ def test_grid_layout():
     grid = HoleGrid(px_per_pitch=10)
     ax, ay = grid.hole_xy("a1")
     assert grid.hole_xy("a2") == pytest.approx((ax + 10, ay))
-    assert grid.hole_xy("b1") == pytest.approx((ax, ay + 10))
-    assert grid.hole_xy("f1")[1] - grid.hole_xy("e1")[1] == pytest.approx(30)  # centre gap
+    assert grid.hole_xy("b1") == pytest.approx((ax, ay - 10))  # row a is at the bottom
+    assert grid.hole_xy("j1")[1] < grid.hole_xy("a1")[1]
+    assert grid.hole_xy("e1")[1] - grid.hole_xy("f1")[1] == pytest.approx(29)  # centre gap
+    assert grid.hole_xy("T+1")[1] < grid.hole_xy("T-1")[1]  # + above - on this board
     # rails: gap after every 5 holes
     assert grid.hole_xy("T+6")[0] - grid.hole_xy("T+5")[0] == pytest.approx(20)
     assert len(grid.names) == 63 * 10 + 4 * 50
@@ -70,8 +72,19 @@ def test_grid_reverse_lookup():
     for name in ("c14", "T-7", "B+50", "j1"):
         x, y = grid.hole_xy(name)
         assert grid.hole_at(x + 4, y - 3) == name
-    x, y = grid.hole_xy("e10")
-    assert grid.hole_at(x, y + 1.5 * grid.px) is None  # in the centre gap
+    x, ye = grid.hole_xy("e10")
+    _, yf = grid.hole_xy("f10")
+    assert grid.hole_at(x, (ye + yf) / 2) is None  # in the centre gap
+
+
+def test_other_board_layouts():
+    from circuit_debugger.vision.grid import GEOMETRIES, BoardGeometry
+
+    grid = HoleGrid(geometry=GEOMETRIES["a-top"])
+    assert grid.hole_xy("a1")[1] < grid.hole_xy("j1")[1]
+    assert grid.hole_xy("T-1")[1] < grid.hole_xy("T+1")[1]
+    with pytest.raises(ValueError, match="row_order"):
+        HoleGrid(geometry=BoardGeometry(row_order="abc"))
 
 
 def test_grid_follows_board_size():

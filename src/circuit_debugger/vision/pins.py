@@ -24,7 +24,6 @@ from dataclasses import dataclass, field
 import cv2
 import numpy as np
 
-from ..breadboard import TOP_ROWS
 from .grid import HoleGrid
 
 TWO_LEG = {"resistor", "led", "capacitor", "wire"}
@@ -266,8 +265,11 @@ def ic_holes(
     if len(cols) < 2:
         return None
     n = len(cols)
-    pins = {str(i + 1): f"{TOP_ROWS[-1]}{c}" for i, c in enumerate(cols)}
-    pins |= {str(n + i + 1): f"f{c}" for i, c in enumerate(reversed(cols))}
+    # Pin 1 is bottom-left (notch to the left): pins 1..n run left to right along the
+    # gap row that is lower in the picture, n+1..2n back along the upper one.
+    lower, upper = sorted("ef", key=lambda r: -grid.hole_xy(f"{r}1")[1])
+    pins = {str(i + 1): f"{lower}{c}" for i, c in enumerate(cols)}
+    pins |= {str(n + i + 1): f"{upper}{c}" for i, c in enumerate(reversed(cols))}
     return PinEstimate(pins, 0.0, ["IC orientation (notch) is assumed: pin 1 at the left"])
 
 

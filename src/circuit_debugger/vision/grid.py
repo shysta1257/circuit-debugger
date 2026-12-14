@@ -4,16 +4,17 @@ Breadboard holes are on a 2.54 mm (0.1 inch) grid, so after warping, hole positi
 are fixed. Positions are described in **pitch units** (1 = distance between two
 neighbouring holes) and scaled by ``px_per_pitch``.
 
-Default layout (rows from top to bottom), matching a common full-size board:
+Default layout: the 830-point board used for this project's dataset, photographed
+with column 1 on the left (measured from a photo of the empty board):
 
-    T-  T+          top rails (50 holes, in groups of 5)
-    a b c d e       terminal rows
+    T+  T-          top rails (50 holes, in groups of 5)
+    j i h g f       terminal rows
     (centre gap)
-    f g h i j
+    e d c b a
     B+  B-          bottom rails
 
-Real boards differ slightly (margins, rail order). The numbers live in
-``BoardGeometry`` so they can be measured once for a board model and changed.
+Other boards differ (row order, rail order, spacing). The numbers live in
+``BoardGeometry``; ``GEOMETRIES`` holds named layouts.
 """
 
 from __future__ import annotations
@@ -22,18 +23,35 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..breadboard import BOTTOM_ROWS, TOP_ROWS, Breadboard
+from ..breadboard import ROWS, Breadboard
 
 
 @dataclass(frozen=True)
 class BoardGeometry:
-    margin_x: float = 1.5  # board edge -> column 1
-    margin_y: float = 1.0  # board edge -> first rail row
-    rail_rows: tuple[str, str, str, str] = ("T-", "T+", "B+", "B-")
-    rail_to_terminal: float = 2.0  # last top rail row -> row a
-    centre_gap: float = 3.0  # row e -> row f
+    """Layout in pitch units (1 = 2.54 mm). Defaults: this project's 830-point board."""
+
+    margin_x: float = 1.7  # board edge -> column 1
+    margin_y: float = 1.3  # board edge -> first rail row
+    rail_rows: tuple[str, str, str, str] = ("T+", "T-", "B+", "B-")  # top to bottom
+    row_order: str = "jihgfedcba"  # terminal rows, top to bottom
+    rail_to_terminal: float = 2.87  # rail row -> nearest terminal row
+    centre_gap: float = 2.9  # between the two halves (row to row)
     rail_x_offset: float = 2.0  # column 1 -> rail hole 1
     rail_group: int = 5  # rails have a gap after every 5 holes
+
+
+GEOMETRIES = {
+    "830-j-top": BoardGeometry(),
+    # a common alternative: row a at the top, - rail at the very top
+    "a-top": BoardGeometry(
+        margin_x=1.5,
+        margin_y=1.0,
+        rail_rows=("T-", "T+", "B+", "B-"),
+        row_order="abcdefghij",
+        rail_to_terminal=2.0,
+        centre_gap=3.0,
+    ),
+}
 
 
 class HoleGrid:
@@ -49,14 +67,14 @@ class HoleGrid:
         self.geom = g = geometry or BoardGeometry()
         self.px = px_per_pitch
 
+        if sorted(g.row_order) != sorted(ROWS):
+            raise ValueError(f"row_order must contain each of {ROWS} once")
         top_rail_y = [g.margin_y, g.margin_y + 1]
         row_y = {}
         y = top_rail_y[1] + g.rail_to_terminal
-        for r in TOP_ROWS:
-            row_y[r] = y
-            y += 1
-        y += g.centre_gap - 1
-        for r in BOTTOM_ROWS:
+        for i, r in enumerate(g.row_order):
+            if i == 5:
+                y += g.centre_gap - 1
             row_y[r] = y
             y += 1
         bottom_rail_y = [y - 1 + g.rail_to_terminal, y + g.rail_to_terminal]
@@ -64,7 +82,7 @@ class HoleGrid:
 
         names, xy = [], []
         for col in range(1, self.board.columns + 1):
-            for r in TOP_ROWS + BOTTOM_ROWS:
+            for r in ROWS:
                 names.append(f"{r}{col}")
                 xy.append((g.margin_x + col - 1, row_y[r]))
         rail_y = dict(zip(g.rail_rows, top_rail_y + bottom_rail_y, strict=True))
